@@ -767,7 +767,7 @@
       </div>
 
       <div class="grid lg:grid-cols-2 gap-6">
-        <!-- Left: Add & Manage Tasks -->
+        <!-- Left: Add & Manage Tasks + Saved Old Tasks Bank -->
         <div class="rounded-2xl bg-obsidian-surface/60 border border-white/10 p-5 space-y-4">
           <div class="flex items-center justify-between gap-2">
             <div>
@@ -779,24 +779,6 @@
             </button>
           </div>
 
-          <!-- Saved Forever Profile Details -->
-          <div class="grid sm:grid-cols-2 gap-3 text-xs font-mono">
-            <div>
-              <label class="flex items-center justify-between text-slate-400 mb-1">
-                <span>Scholar Name</span>
-                <span class="text-[10px] text-emerald-400">Saved Forever</span>
-              </label>
-              <input type="text" id="todoScholarNameInput" placeholder="Name" oninput="saveAndRenderTodo()" class="w-full bg-obsidian-card border border-white/10 rounded-xl px-3.5 py-2.5 text-white placeholder-slate-600 outline-none focus:border-amber-400" />
-            </div>
-            <div>
-              <label class="flex items-center justify-between text-slate-400 mb-1">
-                <span>Focus / Goal</span>
-                <span class="text-[10px] text-emerald-400">Saved Forever</span>
-              </label>
-              <input type="text" id="todoTargetTagInput" placeholder="e.g. UPSC &middot; GS2" oninput="saveAndRenderTodo()" class="w-full bg-obsidian-card border border-white/10 rounded-xl px-3.5 py-2.5 text-white placeholder-slate-600 outline-none focus:border-amber-400" />
-            </div>
-          </div>
-
           <!-- Add Task Input -->
           <form onsubmit="handleAddTodoSubmit(event)" class="flex gap-2">
             <input type="text" id="todoNewTaskInput" placeholder="Type a task and press Enter or Add..." class="w-full bg-obsidian-card border border-white/10 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-600 outline-none" />
@@ -805,8 +787,17 @@
             </button>
           </form>
 
-          <!-- Task List with Done / Cross Controls -->
-          <div id="todoTaskListContainer" class="space-y-2.5 max-h-[300px] overflow-y-auto pr-1"></div>
+          <!-- Active Daily Task List with Done / Cross Controls -->
+          <div id="todoTaskListContainer" class="space-y-2.5 max-h-[240px] overflow-y-auto pr-1"></div>
+
+          <!-- Saved Old Tasks Bank (Tap to re-add, X to permanently remove) -->
+          <div class="pt-3 border-t border-white/10 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-mono uppercase tracking-wider text-amber-300 font-bold">Saved Old Tasks (Tap to Pick)</span>
+              <span id="todoHistoryCountBadge" class="text-[11px] font-mono text-slate-400">0 saved</span>
+            </div>
+            <div id="todoHistoryContainer" class="flex flex-wrap gap-2 max-h-[140px] overflow-y-auto pr-1"></div>
+          </div>
         </div>
 
         <!-- Right: Two-Stage Telegram Copy (Start of Day vs End of Day) -->
@@ -828,7 +819,7 @@
               Clean to-do list without tick/cross marks for posting at the start of your study session.
             </p>
 
-            <textarea id="todoTelegramOutputArea" rows="10" class="w-full rounded-2xl bg-obsidian-card border border-white/10 focus:border-amber-400 p-4 text-xs sm:text-sm font-mono text-slate-100 leading-relaxed outline-none"></textarea>
+            <textarea id="todoTelegramOutputArea" rows="11" class="w-full rounded-2xl bg-obsidian-card border border-white/10 focus:border-amber-400 p-4 text-xs sm:text-sm font-mono text-slate-100 leading-relaxed outline-none"></textarea>
           </div>
 
           <div class="grid sm:grid-cols-2 gap-3 pt-2 border-t border-white/5">
@@ -1879,19 +1870,19 @@
     // ============================================================
     // DAILY TO-DO TRACKER (TOP MENU BAR MODAL)
     // ============================================================
-    const VL_TODO_PROFILE_KEY = "vl_scholar_profile_permanent_v1";
-    const VL_TODO_TASKS_KEY = "vl_daily_todo_tasks_v1";
+    const VL_TODO_TASKS_KEY = "vl_daily_todo_tasks_v2";
+    const VL_TODO_HISTORY_KEY = "vl_saved_old_tasks_bank_v1";
     let todoOutputMode = "plan";
 
     let todoTrackerState = {
-      scholar: "",
-      tag: "",
-      tasks: []
+      tasks: [],
+      savedBank: []
     };
 
     function openTodoModal() {
       loadTodoState();
       renderTodoTasks();
+      renderTodoHistory();
       updateTodoSummaryBadge();
       updateTodoOutputArea();
       const modal = document.getElementById("todoTrackerModal");
@@ -1910,48 +1901,44 @@
       }
     }
 
+    function addToSavedBank(rawText) {
+      const clean = String(rawText || "").trim();
+      if (!clean) return;
+      const exists = todoTrackerState.savedBank.some(
+        item => item.toLowerCase() === clean.toLowerCase()
+      );
+      if (!exists) {
+        todoTrackerState.savedBank.unshift(clean);
+      }
+    }
+
     function loadTodoState() {
       try {
-        const savedProfile = localStorage.getItem(VL_TODO_PROFILE_KEY);
-        if (savedProfile) {
-          const parsedProfile = JSON.parse(savedProfile);
-          todoTrackerState.scholar = parsedProfile.scholar || "";
-          todoTrackerState.tag = parsedProfile.tag || "";
-        } else {
-          const legacyRaw = localStorage.getItem("vl_daily_todo_tracker_v1");
-          if (legacyRaw) {
-            const legacyParsed = JSON.parse(legacyRaw);
-            todoTrackerState.scholar = legacyParsed.scholar || "";
-            todoTrackerState.tag = legacyParsed.tag || "";
-            todoTrackerState.tasks = Array.isArray(legacyParsed.tasks) ? legacyParsed.tasks : [];
-          }
-        }
-
-        const savedTasks = localStorage.getItem(VL_TODO_TASKS_KEY);
+        const savedTasks = localStorage.getItem(VL_TODO_TASKS_KEY) || localStorage.getItem("vl_daily_todo_tasks_v1");
         if (savedTasks) {
           const parsedTasks = JSON.parse(savedTasks);
           if (Array.isArray(parsedTasks)) todoTrackerState.tasks = parsedTasks;
         }
+
+        const savedBank = localStorage.getItem(VL_TODO_HISTORY_KEY);
+        if (savedBank) {
+          const parsedBank = JSON.parse(savedBank);
+          if (Array.isArray(parsedBank)) todoTrackerState.savedBank = parsedBank;
+        }
+
+        // Ensure any existing tasks are also in the saved bank
+        todoTrackerState.tasks.forEach(t => {
+          if (t && t.text) addToSavedBank(t.text);
+        });
       } catch (e) {
         console.error("Failed to load saved to-do state:", e);
       }
-      const nameEl = document.getElementById("todoScholarNameInput");
-      const tagEl = document.getElementById("todoTargetTagInput");
-      if (nameEl) nameEl.value = todoTrackerState.scholar;
-      if (tagEl) tagEl.value = todoTrackerState.tag;
     }
 
     function persistTodoState() {
-      const nameEl = document.getElementById("todoScholarNameInput");
-      const tagEl = document.getElementById("todoTargetTagInput");
-      todoTrackerState.scholar = nameEl ? nameEl.value : "";
-      todoTrackerState.tag = tagEl ? tagEl.value : "";
       try {
-        localStorage.setItem(VL_TODO_PROFILE_KEY, JSON.stringify({
-          scholar: todoTrackerState.scholar,
-          tag: todoTrackerState.tag
-        }));
         localStorage.setItem(VL_TODO_TASKS_KEY, JSON.stringify(todoTrackerState.tasks));
+        localStorage.setItem(VL_TODO_HISTORY_KEY, JSON.stringify(todoTrackerState.savedBank));
       } catch (e) {
         console.error("Failed to save to-do state:", e);
       }
@@ -1969,9 +1956,27 @@
         text,
         status: "pending"
       });
+      addToSavedBank(text);
       input.value = "";
       input.focus();
       saveAndRenderTodo();
+    }
+
+    function pickOldTask(index) {
+      const text = todoTrackerState.savedBank[index];
+      if (!text) return;
+      todoTrackerState.tasks.push({
+        id: Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+        text,
+        status: "pending"
+      });
+      saveAndRenderTodo();
+    }
+
+    function removeOldTaskFromBank(index) {
+      todoTrackerState.savedBank.splice(index, 1);
+      persistTodoState();
+      renderTodoHistory();
     }
 
     function editTodoTaskText(index, value) {
@@ -1980,6 +1985,16 @@
       persistTodoState();
       updateTodoOutputArea();
       updateTodoSummaryBadge();
+    }
+
+    function commitTodoTaskEdit(index) {
+      if (!todoTrackerState.tasks[index]) return;
+      const clean = todoTrackerState.tasks[index].text.trim();
+      if (clean) {
+        addToSavedBank(clean);
+        persistTodoState();
+        renderTodoHistory();
+      }
     }
 
     function setTodoTaskStatus(index, nextStatus) {
@@ -1995,7 +2010,7 @@
     }
 
     function clearAllTodoTasks() {
-      if (!confirm("Reset today's tasks and start fresh? (Your Name & Focus/Goal will stay saved)")) return;
+      if (!confirm("Reset today's tasks and start fresh? (Your Saved Old Tasks will stay saved)")) return;
       todoTrackerState.tasks = [];
       saveAndRenderTodo();
     }
@@ -2024,8 +2039,8 @@
 
       if (todoTrackerState.tasks.length === 0) {
         container.innerHTML = `
-          <div class="text-xs font-mono text-slate-500 bg-obsidian-card border border-white/5 rounded-2xl p-6 text-center">
-            No tasks added yet. Add your day's tasks above — they stay saved even if you close or refresh the page.
+          <div class="text-xs font-mono text-slate-500 bg-obsidian-card border border-white/5 rounded-2xl p-5 text-center">
+            No tasks added for today yet. Type above or tap any saved old task below.
           </div>
         `;
         return;
@@ -2052,13 +2067,40 @@
         return `
           <div class="flex items-center gap-2 bg-obsidian-card border border-white/10 rounded-2xl px-3 py-2.5">
             <span class="text-xs font-mono text-slate-500 w-5 text-center shrink-0">${idx + 1}.</span>
-            <input type="text" value="${escapeHTML(task.text)}" oninput="editTodoTaskText(${idx}, this.value)" class="w-full bg-transparent text-xs sm:text-sm outline-none ${textStyle}" />
+            <input type="text" value="${escapeHTML(task.text)}" oninput="editTodoTaskText(${idx}, this.value)" onblur="commitTodoTaskEdit(${idx})" class="w-full bg-transparent text-xs sm:text-sm outline-none ${textStyle}" />
             <button type="button" onclick="setTodoTaskStatus(${idx}, 'done')" class="px-2.5 py-1 rounded-lg border text-xs font-mono shrink-0 transition ${doneBtnClass}" title="Mark Done">✅</button>
             <button type="button" onclick="setTodoTaskStatus(${idx}, 'missed')" class="px-2.5 py-1 rounded-lg border text-xs font-mono shrink-0 transition ${missedBtnClass}" title="Mark Cross / Not Done">❌</button>
             <button type="button" onclick="deleteTodoTask(${idx})" class="text-slate-500 hover:text-rose-400 text-xs font-mono px-1.5 shrink-0 transition" title="Delete Task">✕</button>
           </div>
         `;
       }).join("");
+    }
+
+    function renderTodoHistory() {
+      const container = document.getElementById("todoHistoryContainer");
+      const badge = document.getElementById("todoHistoryCountBadge");
+      if (badge) badge.textContent = `${todoTrackerState.savedBank.length} saved`;
+      if (!container) return;
+
+      if (todoTrackerState.savedBank.length === 0) {
+        container.innerHTML = `
+          <div class="w-full text-[11px] font-mono text-slate-500 bg-obsidian-card/70 border border-white/5 rounded-xl p-3 text-center">
+            Tasks you add will stay saved here so you can tap and reuse them anytime.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = todoTrackerState.savedBank.map((taskText, idx) => `
+        <div class="inline-flex items-center gap-1.5 bg-obsidian-card border border-white/10 hover:border-amber-400/60 rounded-xl pl-3 pr-1.5 py-1.5 text-xs font-mono transition group">
+          <button type="button" onclick="pickOldTask(${idx})" class="text-slate-200 group-hover:text-amber-300 text-left break-words transition" title="Tap to add to today's tasks">
+            + ${escapeHTML(taskText)}
+          </button>
+          <button type="button" onclick="removeOldTaskFromBank(${idx})" class="text-slate-500 hover:text-rose-400 px-1.5 py-0.5 rounded-lg hover:bg-white/5 transition" title="Remove permanently from saved tasks">
+            ✕
+          </button>
+        </div>
+      `).join("");
     }
 
     function updateTodoSummaryBadge() {
@@ -2071,14 +2113,10 @@
     }
 
     function formatTodoPayload(mode) {
-      const scholar = todoTrackerState.scholar.trim();
-      const tag = todoTrackerState.tag.trim();
       const validTasks = todoTrackerState.tasks.filter(t => t.text.trim().length > 0);
 
       const titleText = mode === "plan" ? "TO-DO LIST" : "END OF DAY REPORT";
       const lines = [`📝 ${toMathBold(titleText)}`];
-      if (scholar) lines.push(`👤 ${toMathBold("Scholar:")} ${scholar}`);
-      if (tag) lines.push(`🎯 ${toMathBold("Focus:")} ${tag}`);
       lines.push("────────────────────");
 
       if (validTasks.length === 0) {
@@ -2118,6 +2156,7 @@
     function saveAndRenderTodo() {
       persistTodoState();
       renderTodoTasks();
+      renderTodoHistory();
       updateTodoSummaryBadge();
       updateTodoOutputArea();
     }
