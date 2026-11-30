@@ -232,15 +232,23 @@
         </div>
       </a>
 
-      <nav class="hidden md:flex items-center gap-7 text-xs font-semibold tracking-wider uppercase text-slate-400 font-mono">
+      <nav class="hidden md:flex items-center gap-6 text-xs font-semibold tracking-wider uppercase text-slate-400 font-mono">
         <a href="#milestones" class="hover:text-white transition-colors">Hall of Fame</a>
         <a href="#leaderboard" class="hover:text-white transition-colors">Monthly Audit</a>
         <a href="#vault" class="hover:text-white transition-colors">Streak Vault</a>
         <a href="#competitions" class="hover:text-amber-300 transition-colors">Squad Wars</a>
         <a href="#protocols" class="hover:text-white transition-colors">Rules</a>
+        <button type="button" onclick="openTodoModal()" class="hover:text-amber-300 transition-colors uppercase tracking-wider flex items-center gap-1.5">
+          <i data-lucide="check-square" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span>To-Do Tracker</span>
+        </button>
       </nav>
 
-      <div class="flex items-center gap-3 shrink-0">
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <button type="button" onclick="openTodoModal()" class="md:hidden px-2.5 py-2 rounded-xl bg-obsidian-surface border border-white/15 text-amber-300 font-semibold text-[11px] tracking-wider uppercase font-mono hover:border-amber-400 transition flex items-center gap-1" title="Daily To-Do Tracker">
+          <i data-lucide="check-square" class="w-3.5 h-3.5"></i>
+          <span>To-Do</span>
+        </button>
         <div class="hidden lg:inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.03] border border-white/10 text-[11px] font-mono text-emerald-400">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Face & Desk Cam Active
         </div>
@@ -734,6 +742,105 @@
       </button>
       <img id="lightboxImg" src="" alt="Enlarged graphic" class="max-w-full max-h-[85vh] object-contain rounded-xl border border-white/10 shadow-2xl">
       <div id="lightboxCaption" class="mt-3 text-xs font-mono text-slate-400"></div>
+    </div>
+  </div>
+
+  <!-- DAILY TO-DO TRACKER MODAL (ONLY ACCESSIBLE VIA TOP MENU BAR) -->
+  <div id="todoTrackerModal" class="fixed inset-0 z-[260] bg-black/85 backdrop-blur-md hidden items-center justify-center p-3 sm:p-4">
+    <div class="relative w-full max-w-4xl bg-obsidian-card border border-obsidian-border rounded-3xl p-5 sm:p-8 max-h-[92vh] overflow-y-auto shadow-2xl space-y-6">
+      <button type="button" onclick="closeTodoModal()" class="absolute top-5 right-5 sm:top-6 sm:right-6 text-slate-400 hover:text-white p-2 rounded-xl bg-white/5 hover:bg-white/10 transition z-10" title="Close">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <!-- Modal Header -->
+      <div class="pr-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-5">
+        <div>
+          <div class="text-[11px] font-mono uppercase tracking-[0.2em] text-amber-400 font-bold">Virtual Library &middot; To-Do Desk</div>
+          <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-white mt-1">Daily To-Do Tracker</h2>
+          <p class="text-slate-400 text-xs sm:text-sm mt-1">
+            Add tasks at the start of the day, copy the clean plan for Telegram, then return at night to mark &#9989; Done or &#10060; Missed and copy your end-of-day report.
+          </p>
+        </div>
+        <span class="self-start sm:self-center text-[11px] font-mono px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-semibold shrink-0">
+          Auto-Saved Locally
+        </span>
+      </div>
+
+      <div class="grid lg:grid-cols-2 gap-6">
+        <!-- Left: Add & Manage Tasks -->
+        <div class="rounded-2xl bg-obsidian-surface/60 border border-white/10 p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="font-display font-bold text-base sm:text-lg text-white">1. Your Daily Tasks</h3>
+              <span id="todoTaskSummaryBadge" class="text-xs font-mono text-slate-400">0 tasks</span>
+            </div>
+            <button type="button" onclick="clearAllTodoTasks()" class="text-xs font-mono px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 font-semibold transition shrink-0">
+              RESET
+            </button>
+          </div>
+
+          <!-- Saved Forever Profile Details -->
+          <div class="grid sm:grid-cols-2 gap-3 text-xs font-mono">
+            <div>
+              <label class="flex items-center justify-between text-slate-400 mb-1">
+                <span>Scholar Name</span>
+                <span class="text-[10px] text-emerald-400">Saved Forever</span>
+              </label>
+              <input type="text" id="todoScholarNameInput" placeholder="Name" oninput="saveAndRenderTodo()" class="w-full bg-obsidian-card border border-white/10 rounded-xl px-3.5 py-2.5 text-white placeholder-slate-600 outline-none focus:border-amber-400" />
+            </div>
+            <div>
+              <label class="flex items-center justify-between text-slate-400 mb-1">
+                <span>Focus / Goal</span>
+                <span class="text-[10px] text-emerald-400">Saved Forever</span>
+              </label>
+              <input type="text" id="todoTargetTagInput" placeholder="e.g. UPSC &middot; GS2" oninput="saveAndRenderTodo()" class="w-full bg-obsidian-card border border-white/10 rounded-xl px-3.5 py-2.5 text-white placeholder-slate-600 outline-none focus:border-amber-400" />
+            </div>
+          </div>
+
+          <!-- Add Task Input -->
+          <form onsubmit="handleAddTodoSubmit(event)" class="flex gap-2">
+            <input type="text" id="todoNewTaskInput" placeholder="Type a task and press Enter or Add..." class="w-full bg-obsidian-card border border-white/10 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-600 outline-none" />
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-mono font-bold text-xs uppercase tracking-wider shrink-0 transition">
+              + Add
+            </button>
+          </form>
+
+          <!-- Task List with Done / Cross Controls -->
+          <div id="todoTaskListContainer" class="space-y-2.5 max-h-[300px] overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- Right: Two-Stage Telegram Copy (Start of Day vs End of Day) -->
+        <div class="rounded-2xl bg-obsidian-surface/60 border border-white/10 p-5 flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-display font-bold text-base sm:text-lg text-white">2. Telegram Copy Output</h3>
+              <div class="inline-flex rounded-xl bg-obsidian-card border border-white/10 p-1 text-[11px] font-mono">
+                <button type="button" id="todoModePlanBtn" onclick="setTodoOutputMode('plan')" class="px-3 py-1 rounded-lg bg-white text-black font-bold transition">
+                  Start of Day
+                </button>
+                <button type="button" id="todoModeEodBtn" onclick="setTodoOutputMode('eod')" class="px-3 py-1 rounded-lg text-slate-400 hover:text-white transition">
+                  End of Day
+                </button>
+              </div>
+            </div>
+
+            <p id="todoModeHint" class="text-xs font-mono text-slate-400">
+              Clean to-do list without tick/cross marks for posting at the start of your study session.
+            </p>
+
+            <textarea id="todoTelegramOutputArea" rows="10" class="w-full rounded-2xl bg-obsidian-card border border-white/10 focus:border-amber-400 p-4 text-xs sm:text-sm font-mono text-slate-100 leading-relaxed outline-none"></textarea>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-3 pt-2 border-t border-white/5">
+            <button type="button" id="todoCopyPlanBtn" onclick="copyTodoModeText('plan', this)" class="px-4 py-3 rounded-xl bg-white hover:bg-amber-300 text-black font-mono font-bold text-xs uppercase tracking-wider transition">
+              Copy Start To-Do
+            </button>
+            <button type="button" id="todoCopyEodBtn" onclick="copyTodoModeText('eod', this)" class="px-4 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-mono font-bold text-xs uppercase tracking-wider transition">
+              Copy EOD Report (&#9989;/&#10060;)
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1768,11 +1875,272 @@
       modal.classList.remove('flex');
     }
 
+
+    // ============================================================
+    // DAILY TO-DO TRACKER (TOP MENU BAR MODAL)
+    // ============================================================
+    const VL_TODO_PROFILE_KEY = "vl_scholar_profile_permanent_v1";
+    const VL_TODO_TASKS_KEY = "vl_daily_todo_tasks_v1";
+    let todoOutputMode = "plan";
+
+    let todoTrackerState = {
+      scholar: "",
+      tag: "",
+      tasks: []
+    };
+
+    function openTodoModal() {
+      loadTodoState();
+      renderTodoTasks();
+      updateTodoSummaryBadge();
+      updateTodoOutputArea();
+      const modal = document.getElementById("todoTrackerModal");
+      if (modal) {
+        modal.classList.remove("hidden");
+        modal.classList.add("modal-active");
+      }
+      if (typeof lucide !== "undefined") lucide.createIcons();
+    }
+
+    function closeTodoModal() {
+      const modal = document.getElementById("todoTrackerModal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("modal-active");
+      }
+    }
+
+    function loadTodoState() {
+      try {
+        const savedProfile = localStorage.getItem(VL_TODO_PROFILE_KEY);
+        if (savedProfile) {
+          const parsedProfile = JSON.parse(savedProfile);
+          todoTrackerState.scholar = parsedProfile.scholar || "";
+          todoTrackerState.tag = parsedProfile.tag || "";
+        } else {
+          const legacyRaw = localStorage.getItem("vl_daily_todo_tracker_v1");
+          if (legacyRaw) {
+            const legacyParsed = JSON.parse(legacyRaw);
+            todoTrackerState.scholar = legacyParsed.scholar || "";
+            todoTrackerState.tag = legacyParsed.tag || "";
+            todoTrackerState.tasks = Array.isArray(legacyParsed.tasks) ? legacyParsed.tasks : [];
+          }
+        }
+
+        const savedTasks = localStorage.getItem(VL_TODO_TASKS_KEY);
+        if (savedTasks) {
+          const parsedTasks = JSON.parse(savedTasks);
+          if (Array.isArray(parsedTasks)) todoTrackerState.tasks = parsedTasks;
+        }
+      } catch (e) {
+        console.error("Failed to load saved to-do state:", e);
+      }
+      const nameEl = document.getElementById("todoScholarNameInput");
+      const tagEl = document.getElementById("todoTargetTagInput");
+      if (nameEl) nameEl.value = todoTrackerState.scholar;
+      if (tagEl) tagEl.value = todoTrackerState.tag;
+    }
+
+    function persistTodoState() {
+      const nameEl = document.getElementById("todoScholarNameInput");
+      const tagEl = document.getElementById("todoTargetTagInput");
+      todoTrackerState.scholar = nameEl ? nameEl.value : "";
+      todoTrackerState.tag = tagEl ? tagEl.value : "";
+      try {
+        localStorage.setItem(VL_TODO_PROFILE_KEY, JSON.stringify({
+          scholar: todoTrackerState.scholar,
+          tag: todoTrackerState.tag
+        }));
+        localStorage.setItem(VL_TODO_TASKS_KEY, JSON.stringify(todoTrackerState.tasks));
+      } catch (e) {
+        console.error("Failed to save to-do state:", e);
+      }
+    }
+
+    function handleAddTodoSubmit(event) {
+      event.preventDefault();
+      const input = document.getElementById("todoNewTaskInput");
+      if (!input) return;
+      const text = input.value.trim();
+      if (!text) return;
+
+      todoTrackerState.tasks.push({
+        id: Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+        text,
+        status: "pending"
+      });
+      input.value = "";
+      input.focus();
+      saveAndRenderTodo();
+    }
+
+    function editTodoTaskText(index, value) {
+      if (!todoTrackerState.tasks[index]) return;
+      todoTrackerState.tasks[index].text = value;
+      persistTodoState();
+      updateTodoOutputArea();
+      updateTodoSummaryBadge();
+    }
+
+    function setTodoTaskStatus(index, nextStatus) {
+      if (!todoTrackerState.tasks[index]) return;
+      const current = todoTrackerState.tasks[index].status;
+      todoTrackerState.tasks[index].status = current === nextStatus ? "pending" : nextStatus;
+      saveAndRenderTodo();
+    }
+
+    function deleteTodoTask(index) {
+      todoTrackerState.tasks.splice(index, 1);
+      saveAndRenderTodo();
+    }
+
+    function clearAllTodoTasks() {
+      if (!confirm("Reset today's tasks and start fresh? (Your Name & Focus/Goal will stay saved)")) return;
+      todoTrackerState.tasks = [];
+      saveAndRenderTodo();
+    }
+
+    function setTodoOutputMode(mode) {
+      todoOutputMode = mode;
+      const planBtn = document.getElementById("todoModePlanBtn");
+      const eodBtn = document.getElementById("todoModeEodBtn");
+      const hint = document.getElementById("todoModeHint");
+
+      if (mode === "plan") {
+        if (planBtn) planBtn.className = "px-3 py-1 rounded-lg bg-white text-black font-bold transition";
+        if (eodBtn) eodBtn.className = "px-3 py-1 rounded-lg text-slate-400 hover:text-white transition";
+        if (hint) hint.textContent = "Clean to-do list without tick/cross marks for posting at the start of your study session.";
+      } else {
+        if (eodBtn) eodBtn.className = "px-3 py-1 rounded-lg bg-amber-400 text-black font-bold transition";
+        if (planBtn) planBtn.className = "px-3 py-1 rounded-lg text-slate-400 hover:text-white transition";
+        if (hint) hint.textContent = "End-of-day report showing ✅ for completed tasks and ❌ for incomplete tasks.";
+      }
+      updateTodoOutputArea();
+    }
+
+    function renderTodoTasks() {
+      const container = document.getElementById("todoTaskListContainer");
+      if (!container) return;
+
+      if (todoTrackerState.tasks.length === 0) {
+        container.innerHTML = `
+          <div class="text-xs font-mono text-slate-500 bg-obsidian-card border border-white/5 rounded-2xl p-6 text-center">
+            No tasks added yet. Add your day's tasks above — they stay saved even if you close or refresh the page.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = todoTrackerState.tasks.map((task, idx) => {
+        const isDone = task.status === "done";
+        const isMissed = task.status === "missed";
+
+        const doneBtnClass = isDone
+          ? "bg-emerald-500 text-black border-emerald-400 font-bold"
+          : "bg-black/40 text-slate-300 border-white/10 hover:border-emerald-400/60 hover:text-emerald-300";
+
+        const missedBtnClass = isMissed
+          ? "bg-rose-500 text-white border-rose-400 font-bold"
+          : "bg-black/40 text-slate-300 border-white/10 hover:border-rose-400/60 hover:text-rose-300";
+
+        const textStyle = isDone
+          ? "line-through text-emerald-200/80"
+          : isMissed
+          ? "text-rose-200/80"
+          : "text-white";
+
+        return `
+          <div class="flex items-center gap-2 bg-obsidian-card border border-white/10 rounded-2xl px-3 py-2.5">
+            <span class="text-xs font-mono text-slate-500 w-5 text-center shrink-0">${idx + 1}.</span>
+            <input type="text" value="${escapeHTML(task.text)}" oninput="editTodoTaskText(${idx}, this.value)" class="w-full bg-transparent text-xs sm:text-sm outline-none ${textStyle}" />
+            <button type="button" onclick="setTodoTaskStatus(${idx}, 'done')" class="px-2.5 py-1 rounded-lg border text-xs font-mono shrink-0 transition ${doneBtnClass}" title="Mark Done">✅</button>
+            <button type="button" onclick="setTodoTaskStatus(${idx}, 'missed')" class="px-2.5 py-1 rounded-lg border text-xs font-mono shrink-0 transition ${missedBtnClass}" title="Mark Cross / Not Done">❌</button>
+            <button type="button" onclick="deleteTodoTask(${idx})" class="text-slate-500 hover:text-rose-400 text-xs font-mono px-1.5 shrink-0 transition" title="Delete Task">✕</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function updateTodoSummaryBadge() {
+      const badge = document.getElementById("todoTaskSummaryBadge");
+      if (!badge) return;
+      const total = todoTrackerState.tasks.filter(t => t.text.trim().length > 0).length;
+      const done = todoTrackerState.tasks.filter(t => t.text.trim().length > 0 && t.status === "done").length;
+      const missed = todoTrackerState.tasks.filter(t => t.text.trim().length > 0 && t.status === "missed").length;
+      badge.textContent = `${total} tasks · ✅ ${done} · ❌ ${missed}`;
+    }
+
+    function formatTodoPayload(mode) {
+      const scholar = todoTrackerState.scholar.trim();
+      const tag = todoTrackerState.tag.trim();
+      const validTasks = todoTrackerState.tasks.filter(t => t.text.trim().length > 0);
+
+      const titleText = mode === "plan" ? "TO-DO LIST" : "END OF DAY REPORT";
+      const lines = [`📝 ${toMathBold(titleText)}`];
+      if (scholar) lines.push(`👤 ${toMathBold("Scholar:")} ${scholar}`);
+      if (tag) lines.push(`🎯 ${toMathBold("Focus:")} ${tag}`);
+      lines.push("────────────────────");
+
+      if (validTasks.length === 0) {
+        lines.push("No tasks added yet.");
+      } else if (mode === "plan") {
+        validTasks.forEach((t, i) => {
+          lines.push(`${i + 1}. ${t.text.trim()}`);
+        });
+      } else {
+        let doneCount = 0;
+        let missedCount = 0;
+        validTasks.forEach((t, i) => {
+          let mark = "⏳";
+          if (t.status === "done") {
+            mark = "✅";
+            doneCount++;
+          } else if (t.status === "missed") {
+            mark = "❌";
+            missedCount++;
+          }
+          lines.push(`${i + 1}. ${mark} ${t.text.trim()}`);
+        });
+        lines.push("────────────────────");
+        lines.push(`📊 ${toMathBold("Summary:")} ✅ ${doneCount}/${validTasks.length} Done · ❌ ${missedCount} Missed`);
+      }
+
+      lines.push("────────────────────");
+      lines.push(`📌 ${toMathBold("Virtual Library")} · @Studyy247`);
+      return lines.join("\n");
+    }
+
+    function updateTodoOutputArea() {
+      const area = document.getElementById("todoTelegramOutputArea");
+      if (area) area.value = formatTodoPayload(todoOutputMode);
+    }
+
+    function saveAndRenderTodo() {
+      persistTodoState();
+      renderTodoTasks();
+      updateTodoSummaryBadge();
+      updateTodoOutputArea();
+    }
+
+    function copyTodoModeText(mode, btn) {
+      setTodoOutputMode(mode);
+      const payload = formatTodoPayload(mode);
+      const area = document.getElementById("todoTelegramOutputArea");
+      if (area) area.value = payload;
+      if (!payload.trim()) return;
+      navigator.clipboard.writeText(payload).then(() => {
+        const original = btn.textContent;
+        btn.textContent = mode === "plan" ? "Start To-Do Copied ✓" : "EOD Report Copied ✓";
+        setTimeout(() => { btn.textContent = original; }, 2000);
+      });
+    }
+
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         closeLightbox();
         closeDossierModal();
         closeJoinModal();
+        closeTodoModal();
         const box = document.getElementById("searchSuggestionsBox");
         if (box) box.classList.add("hidden");
       }
